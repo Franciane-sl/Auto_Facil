@@ -1,7 +1,8 @@
 from agendamentos import (
     salvar_agendamento,
     consultar_agendamentos,
-    cancelar_agendamento
+    cancelar_agendamento,
+    editar_agendamento
 )
 
 from config import ARQUIVO_AGENDAMENTOS
@@ -79,6 +80,60 @@ def testar_cancelamento_inexistente():
 
     print("TESTE DE CANCELAMENTO INEXISTENTE: APROVADO")
 
+# Função para testar a edição de agendamentos
+def testar_edicao_agendamento():
+
+    limpar_arquivo()
+
+    salvar_agendamento({
+        "data": "2026-12-03",
+        "horario": "14:00",
+        "servico": "revisao"
+    })
+
+    resultado = editar_agendamento(
+        "2026-12-03",
+        "14:00",
+        "2026-12-04",
+        "16:00"
+    )
+
+    assert resultado is True
+
+    agendamentos = consultar_agendamentos()
+
+    assert agendamentos[0]["data"] == "2026-12-04"
+    assert agendamentos[0]["horario"] == "16:00"
+
+    print("TESTE DE EDIÇÃO: APROVADO")
+
+# Função para testar a edição de agendamentos com horário ocupado
+def testar_edicao_horario_ocupado():
+
+    limpar_arquivo()
+
+    salvar_agendamento({
+        "data": "2026-12-03",
+        "horario": "14:00",
+        "servico": "revisao"
+    })
+
+    resultado = editar_agendamento(
+        "2026-12-03",
+        "14:00",
+        "2026-12-01",
+        "10:00"
+    )
+
+    assert resultado is False
+
+    agendamentos = consultar_agendamentos()
+
+    assert agendamentos[0]["data"] == "2026-12-03"
+    assert agendamentos[0]["horario"] == "14:00"
+
+    print("TESTE DE EDIÇÃO COM HORÁRIO OCUPADO: APROVADO")
+
 
 if __name__ == "__main__":
 
@@ -86,5 +141,7 @@ if __name__ == "__main__":
     testar_consulta()
     testar_cancelamento()
     testar_cancelamento_inexistente()
+    testar_edicao_agendamento()
+    testar_edicao_horario_ocupado()
 
     print("\nTodos os testes foram aprovados!")
