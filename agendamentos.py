@@ -1,30 +1,28 @@
-import logging
-
 from config import ARQUIVO_AGENDAMENTOS, DIRETORIO_DADOS
+from tratamento_erros import registrar_erro
 
-
-# Configuração de log
-logger = logging.getLogger(__name__)
-
-# Função para preparar o armazenamento de agendamentos
+# Função para preparar o armazenamento de agendamentos.
 def preparar_armazenamento() -> None:
-
-
+    
     try:
+
         DIRETORIO_DADOS.mkdir(parents=True, exist_ok=True)
 
         ARQUIVO_AGENDAMENTOS.touch(exist_ok=True)
 
-    except OSError:
-        logger.exception("Erro ao preparar o armazenamento.")
+    except OSError as erro:
+        registrar_erro(
+            "Erro ao preparar o armazenamento",
+            erro
+        )
 
         raise RuntimeError(
             "Não foi possível preparar o arquivo de agendamentos."
-        )
+        ) from erro
 
 # Função para salvar um novo agendamento
 def salvar_agendamento(dados: dict) -> bool:
-
+  
     campos_obrigatorios = ["data", "horario", "servico"]
 
     if not isinstance(dados, dict):
@@ -47,16 +45,19 @@ def salvar_agendamento(dados: dict) -> bool:
 
         return True
 
-    except OSError:
-        logger.exception("Erro ao salvar agendamento.")
+    except OSError as erro:
+        registrar_erro(
+            "Erro ao salvar agendamento",
+            erro
+        )
 
         raise RuntimeError(
             "Não foi possível salvar o agendamento."
-        )
+        ) from erro
 
-# Função para consultar todos os agendamentos
+# Função para consultar os agendamentos armazenados
 def consultar_agendamentos() -> list[dict]:
- 
+
     preparar_armazenamento()
 
     agendamentos = []
@@ -89,20 +90,23 @@ def consultar_agendamentos() -> list[dict]:
                             "servico": agendamento["serviço"]
                         })
 
-                except ValueError:
-                    logger.warning(
-                        "Registro de agendamento inválido: %s",
-                        linha.strip()
+                except ValueError as erro:
+                    registrar_erro(
+                        f"Registro de agendamento inválido: {linha.strip()}",
+                        erro
                     )
 
         return agendamentos
 
-    except OSError:
-        logger.exception("Erro ao consultar agendamentos.")
+    except OSError as erro:
+        registrar_erro(
+            "Erro ao consultar agendamentos",
+            erro
+        )
 
         raise RuntimeError(
             "Não foi possível consultar o histórico de agendamentos."
-        )
+        ) from erro
 
 # Função para editar um agendamento existente
 def editar_agendamento(
@@ -111,7 +115,7 @@ def editar_agendamento(
     nova_data: str,
     novo_horario: str
 ) -> bool:
-
+ 
     from ferramentas import verificar_disponibilidade
 
     agendamentos = consultar_agendamentos()
@@ -156,14 +160,17 @@ def editar_agendamento(
 
         return True
 
-    except OSError:
-        logger.exception("Erro ao editar agendamento.")
+    except OSError as erro:
+        registrar_erro(
+            "Erro ao editar agendamento",
+            erro
+        )
 
         raise RuntimeError(
             "Não foi possível editar o agendamento."
-        )
+        ) from erro
 
-# Função para cancelar um agendamento
+# Função para cancelar agendamentos.
 def cancelar_agendamento(data: str, horario: str) -> bool:
 
     agendamentos = consultar_agendamentos()
@@ -185,6 +192,7 @@ def cancelar_agendamento(data: str, horario: str) -> bool:
     agendamentos.pop(indice_encontrado)
 
     try:
+
         with ARQUIVO_AGENDAMENTOS.open("w", encoding="utf-8") as arquivo:
 
             for agendamento in agendamentos:
@@ -199,9 +207,12 @@ def cancelar_agendamento(data: str, horario: str) -> bool:
 
         return True
 
-    except OSError:
-        logger.exception("Erro ao cancelar agendamento.")
+    except OSError as erro:
+        registrar_erro(
+            "Erro ao cancelar agendamento",
+            erro
+        )
 
         raise RuntimeError(
             "Não foi possível cancelar o agendamento."
-        )
+        ) from erro
