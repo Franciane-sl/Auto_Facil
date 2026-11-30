@@ -1,100 +1,94 @@
+import pytest
+
 from validacoes import validar_agendamento
 
-# Cenários de teste para a função validar_agendamento
-cenarios = [
-    {
-        "nome": "Agendamento válido",
-        "dados": {
-            "data": "2026-12-01",
-            "horario": "14:00",
-            "servico": "revisao"
-        },
-        "esperado": True
-    },
-    {
-        "nome": "Agendamento incompleto",
-        "dados": {
-            "data": None,
-            "horario": None,
-            "servico": "revisao"
-        },
-        "esperado": False
-    },
-    {
-        "nome": "Data passada",
-        "dados": {
-            "data": "2020-01-01",
-            "horario": "14:00",
-            "servico": "revisao"
-        },
-        "esperado": False
-    },
-    {
-        "nome": "Data em formato inválido",
-        "dados": {
-            "data": "01/12/2026",
-            "horario": "14:00",
-            "servico": "revisao"
-        },
-        "esperado": False
-    },
-    {
-        "nome": "Horário inválido",
-        "dados": {
-            "data": "2026-12-01",
-            "horario": "25:00",
-            "servico": "revisao"
-        },
-        "esperado": False
-    },
-    {
-        "nome": "Horário fora da lista",
-        "dados": {
-            "data": "2026-12-01",
-            "horario": "13:00",
-            "servico": "revisao"
-        },
-        "esperado": False
-    },
-    {
-        "nome": "Serviço desconhecido",
-        "dados": {
-            "data": "2026-12-01",
-            "horario": "14:00",
-            "servico": "troca_de_pneus"
-        },
-        "esperado": False
-    }
-]
 
+# Cenários de teste para a função validar_agendamento.
+@pytest.mark.parametrize(
+    "nome, dados, esperado",
+    [
+        (
+            "Agendamento válido",
+            {
+                "data": "2026-12-01",
+                "horario": "14:00",
+                "servico": "revisao"
+            },
+            True
+        ),
+        (
+            "Agendamento incompleto",
+            {
+                "data": None,
+                "horario": None,
+                "servico": "revisao"
+            },
+            False
+        ),
+        (
+            "Data passada",
+            {
+                "data": "2020-01-01",
+                "horario": "14:00",
+                "servico": "revisao"
+            },
+            False
+        ),
+        (
+            "Data em formato inválido",
+            {
+                "data": "01/12/2026",
+                "horario": "14:00",
+                "servico": "revisao"
+            },
+            False
+        ),
+        (
+            "Horário inválido",
+            {
+                "data": "2026-12-01",
+                "horario": "25:00",
+                "servico": "revisao"
+            },
+            False
+        ),
+        (
+            "Horário fora da lista",
+            {
+                "data": "2026-12-01",
+                "horario": "13:00",
+                "servico": "revisao"
+            },
+            False
+        ),
+        (
+            "Serviço desconhecido",
+            {
+                "data": "2026-12-01",
+                "horario": "14:00",
+                "servico": "troca_de_pneus"
+            },
+            False
+        )
+    ],
+    ids=[
+        "agendamento-valido",
+        "agendamento-incompleto",
+        "data-passada",
+        "data-formato-invalido",
+        "horario-invalido",
+        "horario-fora-da-lista",
+        "servico-desconhecido"
+    ]
+)
 
-total_aprovados = 0
+# Função para testar a validação de agendamentos com diferentes cenários.
+def test_validar_agendamento(nome, dados, esperado):
+    valido, erros = validar_agendamento(dados)
 
-for cenario in cenarios:
+    assert valido is esperado
 
-    print("\n" + "=" * 45)
-    print(f"TESTE: {cenario['nome']}")
-    print("=" * 45)
-
-    valido, erros = validar_agendamento(cenario["dados"])
-
-    print(f"Resultado: {valido}")
-    print(f"Esperado: {cenario['esperado']}")
-
-    if valido == cenario["esperado"]:
-        print("STATUS: APROVADO")
-        total_aprovados += 1
+    if esperado:
+        assert erros == []
     else:
-        print("STATUS: REPROVADO")
-
-    for erro in erros:
-        print(f"- {erro}")
-
-
-print("\n" + "=" * 45)
-print("RESUMO DOS TESTES")
-print("=" * 45)
-
-print(f"Total de testes: {len(cenarios)}")
-print(f"Aprovados: {total_aprovados}")
-print(f"Reprovados: {len(cenarios) - total_aprovados}")
+        assert len(erros) > 0
