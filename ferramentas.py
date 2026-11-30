@@ -2,9 +2,8 @@ from config import HORARIOS_DISPONIVEIS
 from agendamentos import consultar_agendamentos
 
 # Horarios simulados como ocupados para fins de teste.
-
 HORARIOS_OCUPADOS = {
-    "2026-12-01": [
+    "2026-11-30": [
         "10:00"
     ],
     "2026-12-02": [
@@ -16,7 +15,6 @@ HORARIOS_OCUPADOS = {
 # Função para verificar horários livres em uma data específica considerando os horários simulados como ocupados.
 def ver_horarios_livres(data: str) -> list[str]:
 
-    
     horarios_ocupados = HORARIOS_OCUPADOS.get(data, []).copy()
 
     agendamentos = consultar_agendamentos()
