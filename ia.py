@@ -1,17 +1,13 @@
 import json
-import logging
 import ollama
+import re
 
 from datetime import date, timedelta
 from config import MODELO_IA, OLLAMA_HOST
+from tratamento_erros import registrar_erro
 
 # Configuração do cliente Ollama
-
 cliente_ollama = ollama.Client(host=OLLAMA_HOST)
-
-# Configuração de log
-
-logger = logging.getLogger(__name__)
 
 
 # Função para criar o prompt
@@ -84,15 +80,19 @@ def consultar_ia(prompt: str) -> str:
         return resposta.message.content
 
     except Exception as erro:
-        logger.exception("Erro ao se comunicar com o Ollama.")
+        registrar_erro(
+            "Erro ao se comunicar com o Ollama.",
+            erro
+        )
 
         raise RuntimeError(
             "Não foi possível acessar o serviço de inteligência artificial."
         ) from erro
 
+
 # Função para normalizar datas
 def normalizar_data(mensagem: str) -> str | None:
-
+   
     mensagem = mensagem.lower()
     hoje = date.today()
 
@@ -111,6 +111,19 @@ def normalizar_data(mensagem: str) -> str | None:
     if any(expressao in mensagem for expressao in expressoes_ambiguas):
         return None
 
+    resultado = re.search(
+        r"\b(\d{2})[/-](\d{2})[/-](\d{4})\b",
+        mensagem
+    )
+
+    if resultado:
+        dia, mes, ano = map(int, resultado.groups())
+
+        try:
+            return date(ano, mes, dia).isoformat()
+        except ValueError:
+            return None
+
     if "depois de amanhã" in mensagem:
         return (hoje + timedelta(days=2)).isoformat()
 
@@ -121,6 +134,7 @@ def normalizar_data(mensagem: str) -> str | None:
         return hoje.isoformat()
 
     return None
+
 
 # Função para interpretar a solicitação
 def interpretar_solicitacao(mensagem: str) -> dict:
@@ -136,12 +150,16 @@ def interpretar_solicitacao(mensagem: str) -> dict:
         dados = json.loads(resposta)
 
     except json.JSONDecodeError as erro:
-        logger.exception("O modelo retornou um JSON inválido.")
+        registrar_erro(
+            "O modelo retornou uma resposta JSON inválida.",
+            erro
+        )
 
         raise ValueError(
             "Não foi possível interpretar a solicitação."
         ) from erro
 
+       
     if not isinstance(dados, dict):
         raise ValueError("A resposta da IA possui formato inválido.")
 

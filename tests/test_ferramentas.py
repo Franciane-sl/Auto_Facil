@@ -1,3 +1,5 @@
+import agendamentos
+
 from ferramentas import (
     ver_horarios_livres,
     verificar_disponibilidade,
@@ -9,60 +11,63 @@ from agendamentos import (
     cancelar_agendamento
 )
 
-from config import ARQUIVO_AGENDAMENTOS
 
-# Função para limpar o arquivo de agendamentos antes de cada teste.
-def limpar_arquivo():
-    ARQUIVO_AGENDAMENTOS.parent.mkdir(
-        parents=True,
-        exist_ok=True
+# Configura um arquivo temporário para preservar os agendamentos reais.
+def configurar_arquivo_temporario(monkeypatch, tmp_path):
+    diretorio_temporario = tmp_path / "dados"
+    arquivo_temporario = diretorio_temporario / "agendamentos.txt"
+
+    monkeypatch.setattr(
+        agendamentos,
+        "DIRETORIO_DADOS",
+        diretorio_temporario
     )
 
-    ARQUIVO_AGENDAMENTOS.write_text(
-        "",
-        encoding="utf-8"
+    monkeypatch.setattr(
+        agendamentos,
+        "ARQUIVO_AGENDAMENTOS",
+        arquivo_temporario
     )
 
-# Função para testar a verificação de horários livres em uma data específica.
-def testar_horarios_livres():
-    limpar_arquivo()
+    return arquivo_temporario
 
-    horarios = ver_horarios_livres("2026-12-01")
+
+# Função para testar a consulta de horários livres.
+def test_horarios_livres(monkeypatch, tmp_path):
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
+
+    horarios = ver_horarios_livres("2026-11-30")
 
     assert horarios == ["08:00", "14:00", "16:00"]
 
-    print("TESTE DE HORÁRIOS LIVRES: APROVADO")
 
-
-# Função para testar a verificação de disponibilidade de um horário específico em uma data.
-def testar_disponibilidade():
+# Função para testar a disponibilidade de horários.
+def test_disponibilidade(monkeypatch, tmp_path):
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
 
     assert verificar_disponibilidade(
-        "2026-12-01", "14:00"
+        "2026-11-30", "14:00"
     ) is True
 
     assert verificar_disponibilidade(
-        "2026-12-01", "10:00"
+        "2026-11-30", "10:00"
     ) is False
 
-    print("TESTE DE DISPONIBILIDADE: APROVADO")
 
-
-# Função para testar a sugestão de horários alternativos quando o horário solicitado não está disponível.
-def testar_horarios_alternativos():
+# Função para testar a sugestão de horários alternativos.
+def test_horarios_alternativos(monkeypatch, tmp_path):
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
 
     horarios = sugerir_horarios(
-        "2026-12-01", "10:00"
+        "2026-11-30", "10:00"
     )
 
     assert horarios == ["08:00", "14:00", "16:00"]
 
-    print("TESTE DE HORÁRIOS ALTERNATIVOS: APROVADO")
 
-# Função para testar se o agendamento de um horário ocupa corretamente o horário solicitado.
-def testar_agendamento_ocupa_horario():
-
-    limpar_arquivo()
+# Função para testar se um agendamento ocupa o horário corretamente.
+def test_agendamento_ocupa_horario(monkeypatch, tmp_path):
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
 
     dados = {
         "data": "2026-12-03",
@@ -80,11 +85,16 @@ def testar_agendamento_ocupa_horario():
         "2026-12-03", "14:00"
     ) is False
 
-    print("TESTE DE AGENDAMENTO OCUPA HORÁRIO: APROVADO")
 
+# Função para testar se o cancelamento libera o horário.
+def test_horario_liberado_apos_cancelamento(monkeypatch, tmp_path):
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
 
-# Função para testar se o cancelamento de um agendamento libera corretamente o horário anteriormente ocupado.
-def testar_horario_liberado_apos_cancelamento():
+    salvar_agendamento({
+        "data": "2026-12-03",
+        "horario": "14:00",
+        "servico": "revisao"
+    })
 
     resultado = cancelar_agendamento(
         "2026-12-03", "14:00"
@@ -95,16 +105,3 @@ def testar_horario_liberado_apos_cancelamento():
     assert verificar_disponibilidade(
         "2026-12-03", "14:00"
     ) is True
-
-    print("TESTE DE LIBERAÇÃO APÓS CANCELAMENTO: APROVADO")
-
-
-if __name__ == "__main__":
-
-    testar_horarios_livres()
-    testar_disponibilidade()
-    testar_horarios_alternativos()
-    testar_agendamento_ocupa_horario()
-    testar_horario_liberado_apos_cancelamento()
-
-    print("\nTodos os testes foram aprovados!")

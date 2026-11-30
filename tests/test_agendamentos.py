@@ -1,3 +1,5 @@
+import agendamentos
+
 from agendamentos import (
     salvar_agendamento,
     consultar_agendamentos,
@@ -5,25 +7,30 @@ from agendamentos import (
     editar_agendamento
 )
 
-from config import ARQUIVO_AGENDAMENTOS
+# Função para configurar o arquivo temporário para os testes
+def configurar_arquivo_temporario(monkeypatch, tmp_path):
 
-#Função para limpar o arquivo de agendamentos antes de cada teste
-def limpar_arquivo():
-    ARQUIVO_AGENDAMENTOS.parent.mkdir(
-        parents=True,
-        exist_ok=True
+    diretorio_temporario = tmp_path / "dados"
+    arquivo_temporario = diretorio_temporario / "agendamentos.txt"
+
+    monkeypatch.setattr(
+        agendamentos,
+        "DIRETORIO_DADOS",
+        diretorio_temporario
     )
 
-    ARQUIVO_AGENDAMENTOS.write_text(
-        "",
-        encoding="utf-8"
+    monkeypatch.setattr(
+        agendamentos,
+        "ARQUIVO_AGENDAMENTOS",
+        arquivo_temporario
     )
 
+    return arquivo_temporario
 
 # Função para testar o salvamento de agendamentos
-def testar_salvamento():
+def test_salvamento(monkeypatch, tmp_path):
 
-    limpar_arquivo()
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
 
     dados = {
         "data": "2026-12-01",
@@ -35,24 +42,33 @@ def testar_salvamento():
 
     assert resultado is True
 
-    print("TESTE DE SALVAMENTO: APROVADO")
-
 # Função para testar a consulta de agendamentos
-def testar_consulta():
+def test_consulta(monkeypatch, tmp_path):
+
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
+
+    salvar_agendamento({
+        "data": "2026-12-01",
+        "horario": "14:00",
+        "servico": "revisao"
+    })
 
     agendamentos = consultar_agendamentos()
 
     assert len(agendamentos) == 1
-
     assert agendamentos[0]["data"] == "2026-12-01"
-
     assert agendamentos[0]["horario"] == "14:00"
 
-    print("TESTE DE CONSULTA: APROVADO")
+# Função para testar o cancelamento de agendamento
+def test_cancelamento(monkeypatch, tmp_path):
 
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
 
-# Função para testar o cancelamento de agendamentos
-def testar_cancelamento():
+    salvar_agendamento({
+        "data": "2026-12-01",
+        "horario": "14:00",
+        "servico": "revisao"
+    })
 
     resultado = cancelar_agendamento(
         "2026-12-01",
@@ -65,11 +81,10 @@ def testar_cancelamento():
 
     assert len(agendamentos) == 0
 
-    print("TESTE DE CANCELAMENTO: APROVADO")
+# Função para testar o cancelamento de agendamento inexistente
+def test_cancelamento_inexistente(monkeypatch, tmp_path):
 
-
-# Função para testar o cancelamento de agendamentos inexistentes
-def testar_cancelamento_inexistente():
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
 
     resultado = cancelar_agendamento(
         "2026-12-05",
@@ -78,12 +93,10 @@ def testar_cancelamento_inexistente():
 
     assert resultado is False
 
-    print("TESTE DE CANCELAMENTO INEXISTENTE: APROVADO")
+# Função para testar a edição de agendamento
+def test_edicao_agendamento(monkeypatch, tmp_path):
 
-# Função para testar a edição de agendamentos
-def testar_edicao_agendamento():
-
-    limpar_arquivo()
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
 
     salvar_agendamento({
         "data": "2026-12-03",
@@ -105,12 +118,10 @@ def testar_edicao_agendamento():
     assert agendamentos[0]["data"] == "2026-12-04"
     assert agendamentos[0]["horario"] == "16:00"
 
-    print("TESTE DE EDIÇÃO: APROVADO")
+# Função para testar a edição de agendamento para um horário ocupado
+def test_edicao_horario_ocupado(monkeypatch, tmp_path):
 
-# Função para testar a edição de agendamentos com horário ocupado
-def testar_edicao_horario_ocupado():
-
-    limpar_arquivo()
+    configurar_arquivo_temporario(monkeypatch, tmp_path)
 
     salvar_agendamento({
         "data": "2026-12-03",
@@ -121,7 +132,7 @@ def testar_edicao_horario_ocupado():
     resultado = editar_agendamento(
         "2026-12-03",
         "14:00",
-        "2026-12-01",
+        "2026-11-30",
         "10:00"
     )
 
@@ -131,17 +142,3 @@ def testar_edicao_horario_ocupado():
 
     assert agendamentos[0]["data"] == "2026-12-03"
     assert agendamentos[0]["horario"] == "14:00"
-
-    print("TESTE DE EDIÇÃO COM HORÁRIO OCUPADO: APROVADO")
-
-
-if __name__ == "__main__":
-
-    testar_salvamento()
-    testar_consulta()
-    testar_cancelamento()
-    testar_cancelamento_inexistente()
-    testar_edicao_agendamento()
-    testar_edicao_horario_ocupado()
-
-    print("\nTodos os testes foram aprovados!")
